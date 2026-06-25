@@ -5,6 +5,7 @@ import com.cropmanagement.security.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.Customizer;
@@ -48,16 +49,23 @@ public class SecurityConfig {
                 .authenticationProvider(authenticationProvider())
                 .authorizeHttpRequests(auth ->
                         auth
-
+                                //public
                                 .requestMatchers("/api/auth/**")
                                 .permitAll()
-
+                                //admin
                                 .requestMatchers("/api/admin/**")
                                 .hasRole("ADMIN")
+                                //Buyer
+                                .requestMatchers(HttpMethod.GET, "/api/crops/available")
+                                .hasAnyRole("BUYER", "ADMIN")
 
+                                .requestMatchers(HttpMethod.GET, "/api/crops/search/**")
+                                .hasAnyRole("BUYER", "ADMIN")
+
+                                //Farmer
                                 .requestMatchers("/api/crops/**")
                                 .hasRole("FARMER")
-
+                                //Everything else
                                 .anyRequest()
                                 .authenticated())
 

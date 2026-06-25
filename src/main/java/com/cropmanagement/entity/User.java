@@ -3,6 +3,8 @@ package com.cropmanagement.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "users")
 @Getter
@@ -34,4 +36,8 @@ public class User {
 
     @Enumerated(EnumType.STRING)
     private UserStatus status;
+
+    private LocalDateTime createdAt;
+
+    private LocalDateTime updatedAt;
 }

@@ -1,12 +1,13 @@
 package com.cropmanagement.service;
 
-import com.cropmanagement.dto.ApiResponse;
-import com.cropmanagement.dto.LoginRequest;
-import com.cropmanagement.dto.LoginResponse;
-import com.cropmanagement.dto.RegisterRequest;
+import com.cropmanagement.dto.*;
 
 public interface AuthService {
 
-    ApiResponse<Void> register(RegisterRequest request);
+    ApiResponse<Void> registerFarmer(
+            FarmerRegisterRequest request);
+
+    ApiResponse<Void> registerBuyer(
+            BuyerRegisterRequest request);
     ApiResponse<LoginResponse> login(LoginRequest request);
 }

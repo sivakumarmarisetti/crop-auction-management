@@ -1,9 +1,6 @@
 package com.cropmanagement.controller;
 
-import com.cropmanagement.dto.ApiResponse;
-import com.cropmanagement.dto.LoginRequest;
-import com.cropmanagement.dto.LoginResponse;
-import com.cropmanagement.dto.RegisterRequest;
+import com.cropmanagement.dto.*;
 import com.cropmanagement.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +13,17 @@ public class AuthController {
 
     private final AuthService authService;
 
-    @PostMapping("/register")
-    public ApiResponse<Void> register(
-            @Valid @RequestBody RegisterRequest request) {
+    @PostMapping("/register/farmer")
+    public ApiResponse<Void> registerFarmer(
+            @Valid @RequestBody FarmerRegisterRequest request) {
+        return authService.registerFarmer(request);
+    }
 
-        return authService.register(request);
+    @PostMapping("/register/buyer")
+    public ApiResponse<Void> registerBuyer(
+            @Valid @RequestBody BuyerRegisterRequest request) {
+
+        return authService.registerBuyer(request);
     }
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(
