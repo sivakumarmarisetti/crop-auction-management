@@ -30,6 +30,12 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public ApiResponse<Void> registerFarmer(
             FarmerRegisterRequest request) {
+        if (!request.getPassword().equals(request.getConfirmPassword())) {
+
+            throw new BadRequestException(
+                    "Password and Confirm Password do not match.");
+
+        }
         validateUniqueUser(
                 request.getEmail(),
                 request.getMobile(),
@@ -53,6 +59,13 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public ApiResponse<Void> registerBuyer(
             BuyerRegisterRequest request) {
+
+        if (!request.getPassword().equals(request.getConfirmPassword())) {
+
+            throw new BadRequestException(
+                    "Password and Confirm Password do not match.");
+
+        }
 
         validateUniqueUser(
                 request.getEmail(),

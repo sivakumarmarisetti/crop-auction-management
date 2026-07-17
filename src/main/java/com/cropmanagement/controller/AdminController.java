@@ -1,4 +1,5 @@
 package com.cropmanagement.controller;
+import com.cropmanagement.dto.AdminDashboardResponse;
 import com.cropmanagement.dto.ApiResponse;
 import com.cropmanagement.dto.UserResponse;
 import com.cropmanagement.service.AdminService;
@@ -13,6 +14,13 @@ import java.util.List;
 public class AdminController {
 
     private final AdminService adminService;
+
+    @GetMapping("/dashboard")
+    public ApiResponse<AdminDashboardResponse> getDashboard() {
+
+        return adminService.getDashboard();
+
+    }
 
     @GetMapping("/users/pending")
     public ApiResponse<List<UserResponse>> getPendingUsers() {

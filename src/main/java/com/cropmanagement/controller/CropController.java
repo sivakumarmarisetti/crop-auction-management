@@ -24,6 +24,13 @@ public class CropController {
         return cropService.addCrop(request);
     }
 
+    @GetMapping("/{id}")
+    public ApiResponse<CropResponse> getCropById(
+            @PathVariable Long id) {
+
+        return cropService.getCropById(id);
+    }
+
     @GetMapping("/my")
     public ApiResponse<List<CropResponse>> getMyCrops() {
         return cropService.getMyCrops();

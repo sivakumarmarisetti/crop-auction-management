@@ -1,5 +1,6 @@
 package com.cropmanagement.repository;
 
+import com.cropmanagement.entity.Role;
 import com.cropmanagement.entity.User;
 import com.cropmanagement.entity.UserStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -19,4 +20,8 @@ public interface UserRepository
     boolean existsByMobile(String mobile);
 
     List<User> findByStatus(UserStatus status);
+
+    long countByStatus(UserStatus status);
+
+    long countByRole(Role role);
 }

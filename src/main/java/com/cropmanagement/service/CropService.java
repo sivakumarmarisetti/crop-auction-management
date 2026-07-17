@@ -10,6 +10,8 @@ public interface CropService {
 
     ApiResponse<CropResponse> addCrop(CropRequest request);
 
+    ApiResponse<CropResponse> getCropById(Long cropId);
+
     ApiResponse<List<CropResponse>> getMyCrops();
 
     ApiResponse<CropResponse> updateCrop(Long cropId,

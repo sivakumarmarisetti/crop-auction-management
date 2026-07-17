@@ -1,5 +1,6 @@
 package com.cropmanagement.service;
 
+import com.cropmanagement.dto.AdminDashboardResponse;
 import com.cropmanagement.dto.ApiResponse;
 import com.cropmanagement.dto.UserResponse;
 import com.cropmanagement.entity.User;
@@ -13,4 +14,6 @@ public interface AdminService {
     ApiResponse<Void> approveUser(Long userId);
 
     ApiResponse<Void> rejectUser(Long userId);
+
+    ApiResponse<AdminDashboardResponse> getDashboard();
 }

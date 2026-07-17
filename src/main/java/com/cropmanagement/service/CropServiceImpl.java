@@ -77,12 +77,32 @@ public class CropServiceImpl implements CropService {
                 .build();
     }
 
-    private Crop getCropById(Long cropId) {
+    @Override
+    public ApiResponse<CropResponse> getCropById(Long cropId) {
+
+        User currentFarmer = currentUserService.getCurrentUser();
+
+        Crop crop = findCropById(cropId);
+
+        validateCropOwnership(crop, currentFarmer);
+
+        return ApiResponse.<CropResponse>builder()
+                .success(true)
+                .message("Crop fetched successfully.")
+                .data(mapToResponse(crop))
+                .build();
+    }
+
+
+
+    private Crop findCropById(Long cropId) {
 
         return cropRepository.findById(cropId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Crop not found."));
     }
+
+
 
     @Override
     public ApiResponse<CropResponse> updateCrop(
@@ -91,7 +111,7 @@ public class CropServiceImpl implements CropService {
 
         User currentFarmer = currentUserService.getCurrentUser();
 
-        Crop crop = getCropById(cropId);
+        Crop crop = findCropById(cropId);
 
         validateCropOwnership(crop, currentFarmer);
 
@@ -116,7 +136,7 @@ public class CropServiceImpl implements CropService {
 
         User currentFarmer = currentUserService.getCurrentUser();
 
-        Crop crop = getCropById(cropId);
+        Crop crop = findCropById(cropId);
 
         validateCropOwnership(crop, currentFarmer);
         cropRepository.delete(crop);

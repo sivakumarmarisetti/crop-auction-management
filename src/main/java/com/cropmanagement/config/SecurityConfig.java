@@ -42,7 +42,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
-        http.csrf(AbstractHttpConfigurer::disable)
+        http.cors(Customizer.withDefaults())
+                .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS))
@@ -64,6 +65,37 @@ public class SecurityConfig {
 
                                 //Farmer
                                 .requestMatchers("/api/crops/**")
+                                .hasRole("FARMER")
+
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/auction-requests")
+                                .hasRole("FARMER")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/auction-requests/my")
+                                .hasRole("FARMER")
+
+                                .requestMatchers("/api/admin/auction-requests/**")
+                                .hasRole("ADMIN")
+
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/auction-requests")
+                                .hasRole("FARMER")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/auction-requests/my")
+                                .hasRole("FARMER")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/admin/auction-requests/pending")
+                                .hasRole("ADMIN")
+
+                                .requestMatchers("/api/auctions/**")
+                                .hasRole("ADMIN")
+
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/dashboard/farmer")
                                 .hasRole("FARMER")
                                 //Everything else
                                 .anyRequest()
