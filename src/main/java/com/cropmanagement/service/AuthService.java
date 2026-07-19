@@ -10,4 +10,6 @@ public interface AuthService {
     ApiResponse<Void> registerBuyer(
             BuyerRegisterRequest request);
     ApiResponse<LoginResponse> login(LoginRequest request);
+
+
 }

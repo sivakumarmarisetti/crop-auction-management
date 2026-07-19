@@ -33,4 +33,6 @@ public interface CropRepository extends JpaRepository<Crop, Long> {
 
     List<Crop> findTop5ByFarmerOrderByCreatedAtDesc(User farmer);
 
+   // long countByActiveTrue();
+
 }

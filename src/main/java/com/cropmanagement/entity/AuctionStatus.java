@@ -1,13 +1,8 @@
 package com.cropmanagement.entity;
 
 public enum AuctionStatus {
-
     SCHEDULED,
-
-    LIVE,
-
+    ACTIVE,
     COMPLETED,
-
     CANCELLED
-
 }

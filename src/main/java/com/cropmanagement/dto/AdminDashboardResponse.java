@@ -1,20 +1,39 @@
 package com.cropmanagement.dto;
 
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class AdminDashboardResponse {
 
-    private Long pendingUsers;
+    private long totalAuctions;
 
-    private Long pendingAuctionRequests;
+    private long scheduledAuctions;
 
-    private Long totalFarmers;
+    private long activeAuctions;
 
-    private Long totalBuyers;
+    private long completedAuctions;
 
-    private Long totalAuctions;
+    private long cancelledAuctions;
+
+    private long totalFarmers;
+
+    private long totalBuyers;
+
+    private long totalCrops;
+
+    private BigDecimal totalRevenue;
+
+    private List<RecentAuctionResponse> recentAuctions;
+
+    private List<RecentWinnerResponse> recentWinners;
 
 }

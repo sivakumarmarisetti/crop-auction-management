@@ -33,6 +33,9 @@ public class AuctionRequestServiceImpl implements AuctionRequestService {
     @Override
     public ApiResponse<AuctionRequestResponse> requestAuction(
             AuctionRequestRequest request) {
+        System.out.println("===== REQUEST AUCTION =====");
+        System.out.println("Current User: " + currentUserService.getCurrentUser().getEmail());
+        System.out.println("Crop Id: " + request.getCropId());
 
         User farmer = currentUserService.getCurrentUser();
 

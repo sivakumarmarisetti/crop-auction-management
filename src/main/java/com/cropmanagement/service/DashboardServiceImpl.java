@@ -1,18 +1,14 @@
 package com.cropmanagement.service;
 
-import com.cropmanagement.dto.ApiResponse;
-import com.cropmanagement.dto.CropResponse;
-import com.cropmanagement.dto.FarmerDashboardResponse;
-import com.cropmanagement.entity.AuctionRequestStatus;
-import com.cropmanagement.entity.Crop;
-import com.cropmanagement.entity.CropStatus;
-import com.cropmanagement.entity.User;
-import com.cropmanagement.repository.AuctionRequestRepository;
-import com.cropmanagement.repository.CropRepository;
+import com.cropmanagement.dto.*;
+import com.cropmanagement.entity.*;
+import com.cropmanagement.repository.*;
 import com.cropmanagement.security.CurrentUserService;
+import com.cropmanagement.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -20,11 +16,83 @@ import java.util.List;
 public class DashboardServiceImpl implements DashboardService {
 
     private final CropRepository cropRepository;
-
+    private final AuctionRepository auctionRepository;
     private final AuctionRequestRepository auctionRequestRepository;
-
+    private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+    private final BidRepository bidRepository;
 
+    /**
+     * ==========================
+     * ADMIN DASHBOARD
+     * ==========================
+     */
+    @Override
+    public ApiResponse<AdminDashboardResponse> getAdminDashboard() {
+
+        List<RecentAuctionResponse> recentAuctions = auctionRepository
+                .findTop5ByActiveTrueOrderByCreatedAtDesc()
+                .stream()
+                .map(this::mapRecentAuction)
+                .toList();
+
+        List<RecentWinnerResponse> recentWinners = auctionRepository
+                .findTop5ByStatusOrderByEndTimeDesc(AuctionStatus.COMPLETED)
+                .stream()
+                .map(this::mapRecentWinner)
+                .toList();
+
+        AdminDashboardResponse response = AdminDashboardResponse.builder()
+
+                .totalAuctions(
+                        auctionRepository.countByActiveTrue())
+
+                .scheduledAuctions(
+                        auctionRepository.countByStatusAndActiveTrue(
+                                AuctionStatus.SCHEDULED))
+
+                .activeAuctions(
+                        auctionRepository.countByStatusAndActiveTrue(
+                                AuctionStatus.ACTIVE))
+
+                .completedAuctions(
+                        auctionRepository.countByStatusAndActiveTrue(
+                                AuctionStatus.COMPLETED))
+
+                .cancelledAuctions(
+                        auctionRepository.countByStatusAndActiveTrue(
+                                AuctionStatus.CANCELLED))
+
+                .totalFarmers(
+                        userRepository.countByRole(Role.FARMER))
+
+                .totalBuyers(
+                        userRepository.countByRole(Role.BUYER))
+
+                .totalCrops(
+                        cropRepository.count())
+
+                // Can be calculated later from completed auctions
+                .totalRevenue(BigDecimal.ZERO)
+
+                .recentAuctions(recentAuctions)
+
+                .recentWinners(recentWinners)
+
+                .build();
+
+        return ApiResponse.<AdminDashboardResponse>builder()
+                .success(true)
+                .message("Admin dashboard loaded successfully.")
+                .data(response)
+                .build();
+    }
+
+    /**
+     * ==========================
+     * FARMER DASHBOARD
+     * ==========================
+     */
     @Override
     public ApiResponse<FarmerDashboardResponse> getFarmerDashboard() {
 
@@ -75,8 +143,51 @@ public class DashboardServiceImpl implements DashboardService {
                 .message("Dashboard loaded successfully.")
                 .data(response)
                 .build();
-
     }
+
+    /**
+     * ==========================
+     * BUYER DASHBOARD
+     * (Implement Later)
+     * ==========================
+     */
+    @Override
+    public ApiResponse<BuyerDashboardResponse> getBuyerDashboard() {
+
+        User buyer = currentUserService.getCurrentUser();
+
+        List<RecentBidResponse> recentBids = bidRepository
+                .findTop5ByBuyerOrderByBidTimeDesc(buyer)
+                .stream()
+                .map(this::mapRecentBid)
+                .toList();
+
+        BuyerDashboardResponse response = BuyerDashboardResponse.builder()
+                .totalBids(
+                        bidRepository.countByBuyer(buyer))
+                .auctionsParticipated(
+                        bidRepository.countDistinctAuctions(buyer))
+                .auctionsWon(
+                        bidRepository.countWonAuctions(buyer))
+                .activeBids(
+                        bidRepository.countByBuyerAndAuctionStatus(
+                                buyer,
+                                AuctionStatus.ACTIVE))
+                .recentBids(recentBids)
+                .build();
+
+        return ApiResponse.<BuyerDashboardResponse>builder()
+                .success(true)
+                .message("Buyer dashboard loaded successfully.")
+                .data(response)
+                .build();
+    }
+
+    /**
+     * ==========================
+     * MAPPERS
+     * ==========================
+     */
 
     private CropResponse mapCrop(Crop crop) {
 
@@ -90,7 +201,62 @@ public class DashboardServiceImpl implements DashboardService {
                 .description(crop.getDescription())
                 .status(crop.getStatus())
                 .build();
-
     }
 
+    private RecentAuctionResponse mapRecentAuction(Auction auction) {
+
+        return RecentAuctionResponse.builder()
+                .auctionId(auction.getId())
+                .auctionCode(auction.getAuctionCode())
+                .cropName(
+                        auction.getAuctionRequest()
+                                .getCrop()
+                                .getCropName())
+                .farmerName(
+                        auction.getAuctionRequest()
+                                .getCrop()
+                                .getFarmer()
+                                .getName())
+                .status(auction.getStatus())
+                .startTime(auction.getStartTime())
+                .endTime(auction.getEndTime())
+                .build();
+    }
+
+    private RecentWinnerResponse mapRecentWinner(Auction auction) {
+
+        return RecentWinnerResponse.builder()
+                .auctionId(auction.getId())
+                .auctionCode(auction.getAuctionCode())
+                .cropName(
+                        auction.getAuctionRequest().getCrop().getCropName())
+                .farmerName(
+                        auction.getAuctionRequest().getFarmer().getName())
+                .winnerName(
+                        auction.getHighestBidder() != null
+                                ? auction.getHighestBidder().getName()
+                                : "No Winner")
+                .winningBid(auction.getCurrentHighestBid())
+                .completedAt(auction.getEndTime())
+                .build();
+    }
+
+    private RecentBidResponse mapRecentBid(Bid bid) {
+
+        return RecentBidResponse.builder()
+                .auctionId(bid.getAuction().getId())
+                .auctionCode(bid.getAuction().getAuctionCode())
+                .cropName(
+                        bid.getAuction()
+                                .getAuctionRequest()
+                                .getCrop()
+                                .getCropName())
+                .bidAmount(bid.getBidAmount())
+                .bidTime(bid.getBidTime())
+                .auctionStatus(
+                        bid.getAuction()
+                                .getStatus()
+                                .name())
+                .build();
+    }
 }

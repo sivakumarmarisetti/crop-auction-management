@@ -1,21 +1,39 @@
 package com.cropmanagement.service;
 
-import com.cropmanagement.dto.ApiResponse;
-import com.cropmanagement.dto.AssignAuctionRequest;
-import com.cropmanagement.dto.AuctionResponse;
-import com.cropmanagement.dto.CreateAuctionRequest;
+import com.cropmanagement.dto.*;
 
 import java.util.List;
 
 public interface AuctionService {
 
-    ApiResponse<AuctionResponse> createAuction(
-            CreateAuctionRequest request);
+    /**
+     * Create a new auction.
+     */
+    AuctionResponse createAuction(CreateAuctionRequest request);
 
-    ApiResponse<List<AuctionResponse>> getAllAuctions();
+    /**
+     * Get all active auctions.
+     */
+    List<AuctionSummaryResponse> getAllAuctions();
 
-    ApiResponse<Void> assignAuctionRequests(
-            Long auctionId,
-            AssignAuctionRequest request);
+    /**
+     * Get auction details by ID.
+     */
+    AuctionResponse getAuctionById(Long auctionId);
+
+    /**
+     * Update a scheduled auction.
+     */
+    AuctionResponse updateAuction(Long auctionId, UpdateAuctionRequest request);
+
+    /**
+     * Soft delete a scheduled auction.
+     */
+    void deleteAuction(Long auctionId);
+
+    /**
+     * Get all active auctions for buyers.
+     */
+    List<AuctionSummaryResponse> getActiveAuctions();
 
 }

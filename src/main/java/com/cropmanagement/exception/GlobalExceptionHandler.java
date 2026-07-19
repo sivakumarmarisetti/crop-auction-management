@@ -1,6 +1,7 @@
 package com.cropmanagement.exception;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -33,4 +34,19 @@ public class GlobalExceptionHandler {
                 .status(400)
                 .build();
     }
+
+    @ExceptionHandler(BidNotAllowedException.class)
+    public ResponseEntity<ApiError> handleBidNotAllowed(
+            BidNotAllowedException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(
+                        ApiError.builder()
+                                .timestamp(LocalDateTime.now())
+                                .status(HttpStatus.CONFLICT.value())
+                                .message(ex.getMessage())
+                                .build()
+                );
+    }
+
 }

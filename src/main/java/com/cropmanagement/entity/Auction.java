@@ -3,6 +3,7 @@ package com.cropmanagement.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -14,46 +15,42 @@ import java.time.LocalTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Auction {
+public class Auction  {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "auction_code", nullable = false, unique = true)
     private String auctionCode;
 
-    @Column(nullable = false)
-    private String auctionName;
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "auction_request_id", nullable = false, unique = true)
+    private AuctionRequest auctionRequest;
 
-    @Column(nullable = false)
-    private LocalDate auctionDate;
+    @Column(name = "starting_price", nullable = false, precision = 12, scale = 2)
+    private BigDecimal startingPrice;
 
-    @Column(nullable = false)
-    private LocalTime startTime;
+    @Column(name = "current_highest_bid", precision = 12, scale = 2)
+    private BigDecimal currentHighestBid;
 
-    @Column(nullable = false)
-    private Integer durationInMinutes;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "highest_bidder_id")
+    private User highestBidder;
+
+    @Column(name = "start_time", nullable = false)
+    private LocalDateTime startTime;
+
+    @Column(name = "end_time", nullable = false)
+    private LocalDateTime endTime;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AuctionStatus status;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by")
-    private User createdBy;
-
-    @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "current_auction_request_id")
-    private AuctionRequest currentAuctionRequest;
-
     @Column(nullable = false)
-    @Builder.Default
     private Boolean active = true;
 
     private LocalDateTime createdAt;
 
-    private LocalDateTime updatedAt;
-
-    private String description;
 }

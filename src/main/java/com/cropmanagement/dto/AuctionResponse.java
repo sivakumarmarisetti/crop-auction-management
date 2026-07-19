@@ -4,6 +4,7 @@ import com.cropmanagement.entity.AuctionStatus;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -12,21 +13,30 @@ import java.time.LocalTime;
 @Builder
 public class AuctionResponse {
 
-    private Long id;
+    private Long auctionId;
 
     private String auctionCode;
 
-    private String auctionName;
+    private Long auctionRequestId;
 
-    private LocalDate auctionDate;
+    private String cropName;
 
-    private LocalTime startTime;
+    private String category;
 
-    private Integer durationInMinutes;
+    private Double quantity;
+
+    private String farmerName;
+
+    private BigDecimal startingPrice;
+
+    private BigDecimal currentHighestBid;
+
+    private String highestBidder;
 
     private AuctionStatus status;
 
-    private LocalDateTime createdAt;
+    private LocalDateTime startTime;
 
-    private String description;
+    private LocalDateTime endTime;
+
 }

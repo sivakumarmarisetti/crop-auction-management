@@ -41,6 +41,7 @@ public class AuctionRequestController {
     public ApiResponse<Void> approveRequest(
             @PathVariable Long requestId,
             @Valid @RequestBody AuctionRequestActionRequest request) {
+        System.out.println("Approve endpoint reached");
 
         auctionRequestService.approveRequest(requestId, request);
 

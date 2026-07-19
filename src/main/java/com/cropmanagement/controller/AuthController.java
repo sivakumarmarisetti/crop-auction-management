@@ -16,6 +16,7 @@ public class AuthController {
     @PostMapping("/register/farmer")
     public ApiResponse<Void> registerFarmer(
             @Valid @RequestBody FarmerRegisterRequest request) {
+        System.out.println("===== REGISTER FARMER CONTROLLER HIT =====");
         return authService.registerFarmer(request);
     }
 

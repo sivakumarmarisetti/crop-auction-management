@@ -44,8 +44,7 @@ public class AuctionRequest {
     @JoinColumn(name = "approved_by")
     private User approvedBy;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "auction_id")
+    @OneToOne(mappedBy = "auctionRequest", fetch = FetchType.LAZY)
     private Auction auction;
 
    // @Column(nullable = false)

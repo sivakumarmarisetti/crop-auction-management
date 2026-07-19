@@ -25,7 +25,6 @@ public class SecurityConfig {
     private final CustomUserDetailsService customUserDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
-
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -40,67 +39,103 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
-        http.cors(Customizer.withDefaults())
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
+        http
+                .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(
-                        session -> session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS))
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authenticationProvider(authenticationProvider())
-                .authorizeHttpRequests(auth ->
-                        auth
-                                //public
-                                .requestMatchers("/api/auth/**")
+                .authorizeHttpRequests(auth -> auth
+
+                        // ==========================
+                        // Public APIs
+                        // ==========================
+
+                        .requestMatchers("/api/auth/**", "/error").permitAll()
+
+                        // WebSocket
+                        .requestMatchers("/ws-auction", "/ws-auction/**").permitAll()
+
+                        // ==========================
+                        // Admin APIs
+                        // ==========================
+
+                        .requestMatchers("/api/admin/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auction-requests/pending")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/auction-requests/**")
+                        .hasRole("ADMIN")
+
+                        // Admin manages auctions
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auctions/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/auctions/**")
+                        .hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/auctions/**")
+                        .hasRole("ADMIN")
+
+                                // ==========================
+// Buyer APIs
+// ==========================
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/crops/available")
+                                .hasAnyRole("BUYER", "ADMIN")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/crops/search/**")
+                                .hasAnyRole("BUYER", "ADMIN")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/auctions/**")
+                                .hasAnyRole("BUYER", "ADMIN")
+
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/bids/**")
                                 .permitAll()
-                                //admin
-                                .requestMatchers("/api/admin/**")
-                                .hasRole("ADMIN")
-                                //Buyer
-                                .requestMatchers(HttpMethod.GET, "/api/crops/available")
+
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/bids/**")
                                 .hasAnyRole("BUYER", "ADMIN")
 
-                                .requestMatchers(HttpMethod.GET, "/api/crops/search/**")
-                                .hasAnyRole("BUYER", "ADMIN")
+                        // ==========================
+                        // Farmer APIs
+                        // ==========================
 
-                                //Farmer
-                                .requestMatchers("/api/crops/**")
-                                .hasRole("FARMER")
+                        .requestMatchers("/api/crops/**")
+                        .hasRole("FARMER")
 
-                                .requestMatchers(HttpMethod.POST,
-                                        "/api/auction-requests")
-                                .hasRole("FARMER")
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/auction-requests")
+                        .hasRole("FARMER")
 
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/auction-requests/my")
-                                .hasRole("FARMER")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auction-requests/my")
+                        .hasRole("FARMER")
 
-                                .requestMatchers("/api/admin/auction-requests/**")
-                                .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/dashboard/farmer")
+                        .hasRole("FARMER")
 
-                                .requestMatchers(HttpMethod.POST,
-                                        "/api/auction-requests")
-                                .hasRole("FARMER")
+                        // ==========================
+                        // Everything else
+                        // ==========================
 
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/auction-requests/my")
-                                .hasRole("FARMER")
-
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/admin/auction-requests/pending")
-                                .hasRole("ADMIN")
-
-                                .requestMatchers("/api/auctions/**")
-                                .hasRole("ADMIN")
-
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/dashboard/farmer")
-                                .hasRole("FARMER")
-                                //Everything else
-                                .anyRequest()
-                                .authenticated())
-
+                        .anyRequest()
+                        .authenticated()
+                )
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class);
@@ -111,9 +146,7 @@ public class SecurityConfig {
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
 
-        DaoAuthenticationProvider provider =
-                new DaoAuthenticationProvider();
-
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
         provider.setUserDetailsService(customUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
 

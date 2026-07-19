@@ -24,4 +24,7 @@ public interface UserRepository
     long countByStatus(UserStatus status);
 
     long countByRole(Role role);
+
+    List<User> findByRoleAndStatus(Role role, UserStatus status);
+
 }

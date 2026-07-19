@@ -1,9 +1,6 @@
 package com.cropmanagement.service;
 
-import com.cropmanagement.dto.ApiResponse;
-import com.cropmanagement.dto.AssignAuctionRequest;
-import com.cropmanagement.dto.AuctionResponse;
-import com.cropmanagement.dto.CreateAuctionRequest;
+import com.cropmanagement.dto.*;
 import com.cropmanagement.entity.*;
 import com.cropmanagement.exception.BadRequestException;
 import com.cropmanagement.exception.ResourceNotFoundException;
@@ -18,157 +15,219 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 
+
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class AuctionServiceImpl implements AuctionService {
 
     private final AuctionRepository auctionRepository;
-    private final CurrentUserService currentUserService;
-    private final AuctionRequestRepository  auctionRequestRepository;
-
+    private final AuctionRequestRepository auctionRequestRepository;
+    private final EmailService emailService;
 
     @Override
-    public ApiResponse<AuctionResponse> createAuction(
-            CreateAuctionRequest request) {
+    public AuctionResponse createAuction(CreateAuctionRequest request) {
 
-        User admin = currentUserService.getCurrentUser();
+        AuctionRequest auctionRequest = auctionRequestRepository
+                .findById(request.getAuctionRequestId())
+                .orElseThrow(() ->
+                        new RuntimeException("Auction Request not found"));
 
-        Auction auction = Auction.builder()
-                .auctionName(request.getAuctionName())
-                .description(request.getDescription())
-                .auctionDate(request.getAuctionDate())
-                .startTime(request.getStartTime())
-                .durationInMinutes(request.getDurationInMinutes())
-                .status(AuctionStatus.SCHEDULED)
-                .createdBy(admin)
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
-                .active(true)
-                .build();
+        if (auctionRequest.getStatus() != AuctionRequestStatus.APPROVED) {
+            throw new RuntimeException("Only approved auction requests can create auction.");
+        }
+
+        if (auctionRepository.existsByAuctionRequestId(request.getAuctionRequestId())) {
+            throw new RuntimeException("Auction already exists for this request.");
+        }
+
+        if (!request.getEndTime().isAfter(request.getStartTime())) {
+            throw new RuntimeException("End time must be after start time.");
+        }
+
+        Auction auction = new Auction();
+
+        auction.setAuctionCode(generateAuctionCode());
+        auction.setAuctionRequest(auctionRequest);
+
+        auction.setStartingPrice(request.getStartingPrice());
+        auction.setCurrentHighestBid(request.getStartingPrice());
+
+        auction.setStartTime(request.getStartTime());
+        auction.setEndTime(request.getEndTime());
+
+        auction.setStatus(AuctionStatus.SCHEDULED);
+        auction.setActive(true);
 
         Auction savedAuction = auctionRepository.save(auction);
+        emailService.sendAuctionCreatedEmails(savedAuction);
 
-        String auctionCode = generateAuctionCode(savedAuction.getId());
+        auctionRequest.setAuction(savedAuction);
+        auctionRequestRepository.save(auctionRequest);
 
-        savedAuction.setAuctionCode(auctionCode);
+        return mapToAuctionResponse(savedAuction);
+    }
 
-        savedAuction = auctionRepository.save(savedAuction);
+    /**
+     * Generate unique auction code
+     */
+    private String generateAuctionCode() {
 
-        return ApiResponse.<AuctionResponse>builder()
-                .success(true)
-                .message("Auction created successfully.")
-                .data(mapToResponse(savedAuction))
-                .build();
+        return "AUC-" +
+                UUID.randomUUID()
+                        .toString()
+                        .substring(0, 8)
+                        .toUpperCase();
     }
 
     @Override
-    public ApiResponse<List<AuctionResponse>> getAllAuctions() {
-
-        List<AuctionResponse> response = auctionRepository
-                .findByActiveTrue()
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
-
-        return ApiResponse.<List<AuctionResponse>>builder()
-                .success(true)
-                .message("Auctions fetched successfully.")
-                .data(response)
-                .build();
-    }
-
     @Transactional
+    public List<AuctionSummaryResponse> getAllAuctions() {
+
+        List<Auction> auctions = auctionRepository.findByActiveTrue();
+
+        return auctions.stream()
+                .map(this::mapToAuctionSummaryResponse)
+                .toList();
+    }
+
     @Override
-    public ApiResponse<Void> assignAuctionRequests(
-            Long auctionId,
-            AssignAuctionRequest request) {
+    @Transactional
+    public AuctionResponse getAuctionById(Long auctionId) {
 
-        // Validate duplicate request IDs
-        if (request.getAuctionRequestIds().size() !=
-                new HashSet<>(request.getAuctionRequestIds()).size()) {
-
-            throw new BadRequestException(
-                    "Duplicate auction request IDs are not allowed.");
-        }
-
-        // Validate auction exists
         Auction auction = auctionRepository.findById(auctionId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Auction not found."));
+                        new ResourceNotFoundException("Auction not found with id : " + auctionId));
 
-        // Validate auction status
-        if (auction.getStatus() != AuctionStatus.SCHEDULED) {
-            throw new BadRequestException(
-                    "Auction requests can only be assigned to a scheduled auction.");
-        }
-
-        // Fetch auction requests
-        List<AuctionRequest> auctionRequests =
-                auctionRequestRepository.findAllByIdIn(
-                        request.getAuctionRequestIds());
-
-        // Validate all request IDs exist
-        if (auctionRequests.size() != request.getAuctionRequestIds().size()) {
-            throw new BadRequestException(
-                    "One or more auction requests were not found.");
-        }
-
-        // Find next available lot number
-        int lotNumber = auctionRequestRepository
-                .findTopByAuctionIdOrderByLotNumberDesc(auctionId)
-                .map(existingRequest -> existingRequest.getLotNumber() + 1)
-                .orElse(1);
-
-        // Validate and assign
-        for (AuctionRequest auctionRequest : auctionRequests) {
-
-            if (auctionRequest.getStatus() != AuctionRequestStatus.APPROVED) {
-                throw new BadRequestException(
-                        "Only approved auction requests can be assigned.");
-            }
-
-            if (auctionRequest.getAuction() != null) {
-                throw new BadRequestException(
-                        "Auction request is already assigned to another auction.");
-            }
-
-            if (auctionRequest.getCrop().getStatus() != CropStatus.AVAILABLE) {
-                throw new BadRequestException(
-                        "Crop is no longer available for auction.");
-            }
-
-            auctionRequest.setAuction(auction);
-            auctionRequest.setLotNumber(lotNumber++);
-        }
-
-        auctionRequestRepository.saveAll(auctionRequests);
-
-        return ApiResponse.<Void>builder()
-                .success(true)
-                .message(auctionRequests.size()
-                        + " auction request(s) assigned successfully.")
-                .build();
-    }
-    private String generateAuctionCode(Long id) {
-        return String.format(
-                "AUC-%d-%05d",
-                LocalDateTime.now().getYear(),
-                id
-        );
+        return mapToAuctionResponse(auction);
     }
 
-    private AuctionResponse mapToResponse(Auction auction) {
+    @Override
+    @Transactional
+    public List<AuctionSummaryResponse> getActiveAuctions() {
+
+        return auctionRepository
+                .findByStatusAndActiveTrueOrderByEndTimeAsc(AuctionStatus.ACTIVE)
+                .stream()
+                .map(this::mapToAuctionSummaryResponse)
+                .toList();
+    }
+
+    /**
+     * Convert Auction Entity to AuctionResponse
+     */
+    private AuctionResponse mapToAuctionResponse(Auction auction) {
+
+        AuctionRequest auctionRequest = auction.getAuctionRequest();
+        Crop crop = auctionRequest.getCrop();
+        User farmer = auctionRequest.getFarmer();
 
         return AuctionResponse.builder()
-                .id(auction.getId())
+                .auctionId(auction.getId())
                 .auctionCode(auction.getAuctionCode())
-                .auctionName(auction.getAuctionName())
-                .description(auction.getDescription())
-                .auctionDate(auction.getAuctionDate())
-                .startTime(auction.getStartTime())
-                .durationInMinutes(auction.getDurationInMinutes())
+                .auctionRequestId(auctionRequest.getId())
+                .cropName(crop.getCropName())
+                .category(crop.getCategory())
+                .quantity(crop.getQuantity())
+                .farmerName(farmer.getName())
+                .startingPrice(auction.getStartingPrice())
+                .currentHighestBid(auction.getCurrentHighestBid())
+                .highestBidder(
+                        auction.getHighestBidder() != null
+                                ? auction.getHighestBidder().getName()
+                                : null
+                )
                 .status(auction.getStatus())
-                .createdAt(auction.getCreatedAt())
+                .startTime(auction.getStartTime())
+                .endTime(auction.getEndTime())
                 .build();
+    }
+
+    /**
+     * Convert Auction Entity to AuctionSummaryResponse
+     */
+    private AuctionSummaryResponse mapToAuctionSummaryResponse(Auction auction) {
+
+        AuctionRequest auctionRequest = auction.getAuctionRequest();
+        Crop crop = auctionRequest.getCrop();
+        User farmer = auctionRequest.getFarmer();
+
+        return AuctionSummaryResponse.builder()
+                .auctionId(auction.getId())
+                .auctionCode(auction.getAuctionCode())
+                .cropName(crop.getCropName())
+                .category(crop.getCategory())
+                .quantity(crop.getQuantity())
+                .farmerName(farmer.getName())
+                .startingPrice(auction.getStartingPrice())
+                .currentHighestBid(auction.getCurrentHighestBid())
+                .status(auction.getStatus())
+                .startTime(auction.getStartTime())
+                .endTime(auction.getEndTime())
+                .build();
+    }
+
+    @Override
+    public AuctionResponse updateAuction(Long auctionId, UpdateAuctionRequest request) {
+
+        Auction auction = auctionRepository.findByIdAndActiveTrue(auctionId)
+                .orElseThrow(() ->
+                        new RuntimeException("Auction not found with id : " + auctionId));
+
+        validateScheduledAuction(auction);
+
+        if (!request.getEndTime().isAfter(request.getStartTime())) {
+            throw new RuntimeException("End time must be after start time.");
+        }
+
+        auction.setStartingPrice(request.getStartingPrice());
+
+        // If bidding has not started, keep highest bid same as starting price
+        if (auction.getCurrentHighestBid() == null ||
+                auction.getCurrentHighestBid().compareTo(auction.getStartingPrice()) == 0) {
+            auction.setCurrentHighestBid(request.getStartingPrice());
+        }
+
+        auction.setStartTime(request.getStartTime());
+        auction.setEndTime(request.getEndTime());
+
+        Auction updatedAuction = auctionRepository.save(auction);
+
+        return mapToAuctionResponse(updatedAuction);
+    }
+
+    @Override
+    public void deleteAuction(Long auctionId) {
+
+        Auction auction = auctionRepository.findByIdAndActiveTrue(auctionId)
+                .orElseThrow(() ->
+                        new RuntimeException("Auction not found with id : " + auctionId));
+
+        validateScheduledAuction(auction);
+
+        auction.setActive(false);
+
+        AuctionRequest auctionRequest = auction.getAuctionRequest();
+        auctionRequest.setAuction(null);
+
+        auctionRepository.save(auction);
+        auctionRequestRepository.save(auctionRequest);
+    }
+
+    /**
+     * Validate whether auction can be modified.
+     */
+    private void validateScheduledAuction(Auction auction) {
+
+        if (!Boolean.TRUE.equals(auction.getActive())) {
+            throw new RuntimeException("Auction has already been deleted.");
+        }
+
+        if (auction.getStatus() != AuctionStatus.SCHEDULED) {
+            throw new RuntimeException(
+                    "Only scheduled auctions can be updated or deleted.");
+        }
     }
 }

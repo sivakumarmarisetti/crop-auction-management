@@ -1,6 +1,8 @@
 package com.cropmanagement.controller;
 
+import com.cropmanagement.dto.AdminDashboardResponse;
 import com.cropmanagement.dto.ApiResponse;
+import com.cropmanagement.dto.BuyerDashboardResponse;
 import com.cropmanagement.dto.FarmerDashboardResponse;
 import com.cropmanagement.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -15,11 +17,28 @@ public class DashboardController {
 
     private final DashboardService dashboardService;
 
+    /**
+     * Admin Dashboard
+     */
+    @GetMapping("/admin")
+    public ApiResponse<AdminDashboardResponse> adminDashboard() {
+        return dashboardService.getAdminDashboard();
+    }
+
+    /**
+     * Farmer Dashboard
+     */
     @GetMapping("/farmer")
-    public ApiResponse<FarmerDashboardResponse> getFarmerDashboard() {
-
+    public ApiResponse<FarmerDashboardResponse> farmerDashboard() {
         return dashboardService.getFarmerDashboard();
+    }
 
+    /**
+     * Buyer Dashboard
+     */
+    @GetMapping("/buyer")
+    public ApiResponse<BuyerDashboardResponse> buyerDashboard() {
+        return dashboardService.getBuyerDashboard();
     }
 
 }

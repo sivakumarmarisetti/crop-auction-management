@@ -14,6 +14,7 @@ import com.cropmanagement.service.AdminService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -30,40 +31,23 @@ public class AdminServiceImpl
     @Override
     public ApiResponse<AdminDashboardResponse> getDashboard() {
 
-        AdminDashboardResponse response =
-                AdminDashboardResponse.builder()
-
-                        .pendingUsers(
-                                userRepository.countByStatus(
-                                        UserStatus.PENDING))
-
-                        .pendingAuctionRequests(
-                                auctionRequestRepository.countByStatus(
-                                        AuctionRequestStatus.REQUESTED))
-
-                        .totalFarmers(
-                                userRepository.countByRole(
-                                        Role.FARMER))
-
-                        .totalBuyers(
-                                userRepository.countByRole(
-                                        Role.BUYER))
-
-                        .totalAuctions(
-                                auctionRepository.count())
-
-                        .build();
-
-        return ApiResponse.<AdminDashboardResponse>builder()
-
-                .success(true)
-
-                .message("Dashboard loaded successfully.")
-
-                .data(response)
-
+        AdminDashboardResponse response = AdminDashboardResponse.builder()
+                .totalAuctions(auctionRepository.count())
+                .scheduledAuctions(0L)   // Replace with actual count query
+                .activeAuctions(0L)
+                .completedAuctions(0L)
+                .cancelledAuctions(0L)
+                .totalFarmers(userRepository.countByRole(Role.FARMER))
+                .totalBuyers(userRepository.countByRole(Role.BUYER))
+                .totalCrops(0L)          // Replace with cropRepository.count()
+                .totalRevenue(BigDecimal.ZERO)
                 .build();
 
+        return ApiResponse.<AdminDashboardResponse>builder()
+                .success(true)
+                .message("Dashboard loaded successfully.")
+                .data(response)
+                .build();
     }
 
     @Override
